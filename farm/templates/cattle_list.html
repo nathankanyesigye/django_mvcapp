@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cattle List</title>
+</head>
+<body>
+    <h2>Cattle List</h2>
+    <ul>
+        {% for cow in cattle %}
+            <li>{{ cow.name }} -{{cow.age}} - {{ cow.breed }} - {{ cow.health_status }} </li>
+        {% empty %}
+            <li>No cattle available.</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
