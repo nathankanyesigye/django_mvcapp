@@ -1,11 +1,61 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from .models import Cattle
-from .forms import CattleForm
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 
+from .models import Cattle
+from .forms import CattleForm
+
+# =========================
+# Authentication Views
+# =========================
+
+def register_view(request):
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)  # Auto-login after registration
+            messages.success(request, "Registration successful!")
+            return redirect("cattle_list")
+        else:
+            messages.error(request, "Please correct the errors below.")
+    else:
+        form = UserCreationForm()
+    return render(request, "register.html", {"form": form})
+
+def login_view(request):
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            username = form.cleaned_data.get("username")
+            password = form.cleaned_data.get("password")
+            user = authenticate(username=username, password=password)
+            if user is not None:
+                login(request, user)
+                messages.success(request, f"Welcome {username}!")
+                return redirect("cattle_list")
+            else:
+                messages.error(request, "Invalid username or password.")
+        else:
+            messages.error(request, "Invalid username or password.")
+    else:
+        form = AuthenticationForm()
+    return render(request, "login.html", {"form": form})
+
+def logout_view(request):
+    logout(request)
+    messages.success(request, "You have been logged out.")
+    return redirect("login")
+
+# =========================
+# Cattle Management Views
+# =========================
+
+@login_required
 def cattle_list(request):
-    # Handle search query
     search_query = request.GET.get('search', '')
     health_filter = request.GET.get('health_status', '')
     
@@ -17,7 +67,6 @@ def cattle_list(request):
     if health_filter:
         cattle = cattle.filter(health_status=health_filter)
     
-    # Pagination
     paginator = Paginator(cattle, 10) 
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
@@ -41,6 +90,7 @@ def cattle_list(request):
         "health_choices": Cattle.HEALTH_CHOICES
     })
 
+@login_required
 def edit_cattle(request, id):
     cattle = get_object_or_404(Cattle, id=id)
     if request.method == "POST":
@@ -56,6 +106,7 @@ def edit_cattle(request, id):
     
     return render(request, "edit_cattle.html", {"form": form, "cattle": cattle})
 
+@login_required
 def delete_cattle(request, id):
     cattle = get_object_or_404(Cattle, id=id)
     if request.method == "POST":
