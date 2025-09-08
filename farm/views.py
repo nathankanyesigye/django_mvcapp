@@ -4,6 +4,10 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Avg 
+from django.db import models
+from .models import Cattle
+
 
 from .models import Cattle
 from .forms import CattleForm
@@ -115,3 +119,21 @@ def delete_cattle(request, id):
         return redirect("cattle_list")
     
     return render(request, "confirm_delete.html", {"cattle": cattle})
+
+def dashboard(request):
+    # Example metrics
+    total_cattle = Cattle.objects.count()
+    healthy_cattle = Cattle.objects.filter(health_status='Excellent').count()
+    critical_cattle = Cattle.objects.filter(health_status='Critical').count()
+    average_weight = Cattle.objects.all().aggregate(avg_weight=models.Avg('weight'))['avg_weight'] or 0
+
+    recent_cattle = Cattle.objects.order_by('-id')[:5]  # show last 5 added cattle
+
+    context = {
+        'total_cattle': total_cattle,
+        'healthy_cattle': healthy_cattle,
+        'critical_cattle': critical_cattle,
+        'average_weight': round(average_weight, 2),
+        'recent_cattle': recent_cattle
+    }
+    return render(request, 'dashboard.html', context)
